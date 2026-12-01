@@ -28,7 +28,7 @@ func handleLines(lines []string) int {
     }
 
     sort.SliceStable(keys, func(i, j int) bool{
-        return m[keys[i]] > m[keys[j]]
+        return m[keys[i]] < m[keys[j]]
     })
     // fmt.Println(keys)
 
@@ -44,6 +44,6 @@ func main() {
 	fmt.Printf("Sum: %d\n", sum)
 
 	if selectExample {
-		aoc.Assert(sum == 186276, "Example not correct.")
+		aoc.Assert(sum == 193050, "Example not correct.")
 	}
 }
