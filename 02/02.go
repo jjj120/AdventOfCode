@@ -28,13 +28,54 @@ var posToRuneLookup = map[int]rune{
 }
 
 type Robot struct {
-	position int
-	distance int
+	position     int
+	distance     int
+	instructions map[int]int
 }
 
-func (r *Robot) travelToNext(nextPosRune rune) {
-	nextPos := convertRuneToPos(nextPosRune)
+func (r *Robot) parseInstructions(instructions string) {
+	for _, ru := range instructions {
+		r.instructions[convertRuneToPos(ru)] += 1
+	}
+}
 
+func (r Robot) instructionsLeft() int {
+	counter := 0
+	for _, v := range r.instructions {
+		counter += v
+	}
+	return counter
+}
+
+func (r *Robot) maximizeDistance() []int {
+	waypoints := make([]int, 10)
+
+	for r.instructionsLeft() > 0 {
+		if r.instructions[r.position] > 0 {
+			// there is a 6-length waypoint available
+			waypoints = append(waypoints, r.position)
+			r.instructions[r.position] -= 1
+			r.travelToNextInt(r.position)
+			continue
+		}
+
+		// find next best available instruction
+		for offsetBack := 1; offsetBack < 6; offsetBack++ {
+			nextPos := (r.position - offsetBack + 6) % 6
+			if r.instructions[nextPos] > 0 {
+				// take this instruction
+				waypoints = append(waypoints, nextPos)
+				r.instructions[nextPos] -= 1
+				r.travelToNextInt(nextPos)
+				break
+			}
+		}
+	}
+
+	return waypoints
+}
+
+func (r *Robot) travelToNextInt(nextPos int) {
 	if r.position == nextPos {
 		// go to next waypoint of same type
 		r.distance += 6
@@ -47,21 +88,26 @@ func (r *Robot) travelToNext(nextPosRune rune) {
 	}
 }
 
+func (r *Robot) travelToNextRune(nextPosRune rune) {
+	nextPos := convertRuneToPos(nextPosRune)
+	r.travelToNextInt(nextPos)
+}
+
 func convertRuneToPos(pos rune) int {
 	return runeToPosLookup[pos]
 }
 
 func handleLines(lines []string) int {
-	robot := Robot{position: 0, distance: 0}
+	robot := Robot{position: 0, distance: 0, instructions: make(map[int]int)}
 	for _, line := range lines {
-		for _, r := range line {
-			robot.travelToNext(r)
-		}
+		robot.parseInstructions(line)
+		res := robot.maximizeDistance()
+		fmt.Println(res)
 
 		if selectExample {
 			// debug print, example has multiple lines
 			fmt.Println(robot.distance)
-			// fmt.Println()
+			fmt.Println()
 			robot.distance = 0
 			robot.position = 0
 		}
