@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"strings"
 
 	aoc "github.com/jjj120/AdventOfCode/lib"
 )
@@ -67,10 +68,7 @@ func barcodeCost(barcode string) int {
 }
 
 func handleLines(lines []string) int {
-	completeCost := 0
-	for _, line := range lines {
-		completeCost += barcodeCost(line)
-	}
+	completeCost := barcodeCost(strings.Join(lines, ""))
 	return completeCost
 }
 
