@@ -5,8 +5,6 @@ import (
 	"strconv"
 	"strings"
 
-	"gonum.org/v1/gonum/stat/combin"
-
 	aoc "github.com/jjj120/AdventOfCode/lib"
 )
 
@@ -41,6 +39,7 @@ func (m *Microwave) reset() {
 func (m *Microwave) pressButton(buttonIndex int) int {
 	// return the number displayed afterwards
 	button := m.buttons[buttonIndex]
+	prevDisplay := m.display
 
 	switch button.typee {
 	case Digit:
@@ -59,6 +58,11 @@ func (m *Microwave) pressButton(buttonIndex int) int {
 		m.display = num
 	case Backspace:
 		m.display /= 10
+	}
+
+	if m.display > 9999 {
+		// only 4 digits allowed!
+		m.display = prevDisplay
 	}
 
 	return m.display
@@ -101,6 +105,33 @@ func parseButtons(line string) Microwave {
 	return Microwave{display: 0, buttons: buttons}
 }
 
+type queueItem struct {
+	buttonsPressed []int
+	results        []int
+	microwave      Microwave
+}
+
+func tryButtons(microwave Microwave, numbersFound *map[int]bool) {
+	queue := []queueItem{{buttonsPressed: []int{}, results: []int{0}, microwave: microwave}}
+
+	for len(queue) > 0 {
+		item := queue[0]
+		queue = queue[1:]
+
+		for buttonIndex := range item.microwave.buttons {
+			newMicrowave := item.microwave
+			newMicrowave.pressButton(buttonIndex)
+			newButtonsPressed := append(item.buttonsPressed, buttonIndex)
+			newResults := append(item.results, newMicrowave.display)
+
+			if !(*numbersFound)[newMicrowave.display] {
+				(*numbersFound)[newMicrowave.display] = true
+				queue = append(queue, queueItem{buttonsPressed: newButtonsPressed, results: newResults, microwave: newMicrowave})
+			}
+		}
+	}
+}
+
 func handleLines(lines []string) int {
 	numbersFound := make(map[int]bool)
 	numbersFound[0] = true // starts at 0 --> no button press produces 0
@@ -108,27 +139,12 @@ func handleLines(lines []string) int {
 	for _, line := range lines {
 		microwave := parseButtons(line)
 		fmt.Printf("Found those buttons: %v\n", microwave.buttons)
-		for length := 1; length <= 3; length++ {
-			fmt.Printf("Trying length %d/%d\n", length, len(microwave.buttons))
-			lens := make([]int, length)
-			for i := range lens {
-				lens[i] = len(microwave.buttons)
-			}
-			gen := combin.NewCartesianGenerator(lens)
-			buf := make([]int, length)
-			for gen.Next() {
-				buttons := gen.Product(buf)
-				microwave.reset()
-				result := microwave.pressButtons(buttons)
-				numbersFound[result] = true
-			}
-		}
+		tryButtons(microwave, &numbersFound)
 	}
 	sum := 0
 	for numFound, found := range numbersFound {
 		if found {
 			sum += numFound
-			// fmt.Printf("Found: %d\n", numFound)
 		}
 	}
 	return sum
@@ -142,5 +158,5 @@ func main() {
 
 	fmt.Printf("Sum: %d\n", sum)
 
-	aoc.Assert(!selectExample || sum == 4268, "Example wrong!")
+	aoc.Assertf(!selectExample || sum == 35332647, "Example wrong, got \n%d, expected \n35332647", sum)
 }
