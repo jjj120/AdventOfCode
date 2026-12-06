@@ -67,6 +67,18 @@ func (v Vec3d) Rotate90(axis int) Vec3d {
 	return Vec3d{}
 }
 
+func (v Vec3d) Rotate180(axis int) Vec3d {
+	switch axis {
+	case 0:
+		return Vec3d{v.X, -v.Y, -v.Z}
+	case 1:
+		return Vec3d{-v.X, v.Y, -v.Z}
+	case 2:
+		return Vec3d{-v.X, -v.Y, v.Z}
+	}
+	return Vec3d{}
+}
+
 // Rotate270 rotates the vector 270 degrees around the given axis. The axis is 0 for X, 1 for Y, and 2 for Z.
 func (v Vec3d) Rotate270(axis int) Vec3d {
 	switch axis {
@@ -78,4 +90,8 @@ func (v Vec3d) Rotate270(axis int) Vec3d {
 		return Vec3d{-v.Z, v.Y, v.X}
 	}
 	return Vec3d{}
+}
+
+func (v Vec3d) Abs() Vec3d {
+	return Vec3d{int(math.Abs(float64(v.X))), int(math.Abs(float64(v.Y))), int(math.Abs(float64(v.Z)))}
 }

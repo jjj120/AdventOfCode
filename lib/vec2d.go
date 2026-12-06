@@ -42,6 +42,10 @@ func (v Vec2d) Rotate90() Vec2d {
 	return Vec2d{-v.Y, v.X}
 }
 
+func (v Vec2d) Rotate180() Vec2d {
+	return Vec2d{-v.X, -v.Y}
+}
+
 func (v Vec2d) Rotate270() Vec2d {
 	return Vec2d{v.Y, -v.X}
 }
@@ -56,4 +60,8 @@ func (v Vec2d) AngleTo(v2 Vec2d) int {
 
 func (v Vec2d) Distance(v2 Vec2d) float64 {
 	return v.Sub(v2).Length()
+}
+
+func (v Vec2d) Abs() Vec2d {
+	return Vec2d{int(math.Abs(float64(v.X))), int(math.Abs(float64(v.Y)))}
 }
