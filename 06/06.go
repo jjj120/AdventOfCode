@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -227,8 +228,6 @@ func graphToGrid(graph map[int][]int) map[int]aoc.Vec2d {
 
 	fmt.Println(nodeToCoord)
 
-	printGridMap(nodeToCoord)
-
 	return nodeToCoord
 }
 
@@ -254,7 +253,7 @@ func printGrid(grid [][]int) {
 	}
 }
 
-func printGridMap(nodeToCoord map[int]aoc.Vec2d) {
+func printGridMap(nodeToCoord map[int]aoc.Vec2d, highlightNode int) {
 	maxX, maxY := 0, 0
 	for _, coord := range nodeToCoord {
 		if coord.X > maxX {
@@ -267,7 +266,14 @@ func printGridMap(nodeToCoord map[int]aoc.Vec2d) {
 
 	problems := []int{}
 
+	fmt.Print("     ")
 	for y := 0; y <= maxY; y++ {
+		aoc.ColorPrintf("%4d ", aoc.ConstantToAnsiEscapeString(aoc.ANSI_GREEN_FG), y)
+	}
+	fmt.Println()
+
+	for y := 0; y <= maxY; y++ {
+		aoc.ColorPrintf("%4d ", aoc.ConstantToAnsiEscapeString(aoc.ANSI_GREEN_FG), y)
 		for x := 0; x <= maxX; x++ {
 			found := false
 			for nodeID, coord := range nodeToCoord {
@@ -275,7 +281,16 @@ func printGridMap(nodeToCoord map[int]aoc.Vec2d) {
 					if found {
 						problems = append(problems, nodeID)
 					} else {
-						fmt.Printf("%4d ", nodeID)
+						switch nodeID {
+						case highlightNode:
+							aoc.ColorPrintf("%4d", aoc.ConstantToAnsiEscapeString(aoc.ANSI_YELLOW_BG), nodeID)
+							fmt.Print(" ")
+						case 1, 2, 3:
+							aoc.ColorPrintf("%4d", aoc.ConstantToAnsiEscapeString(aoc.ANSI_CYAN_BG), nodeID)
+							fmt.Print(" ")
+						default:
+							fmt.Printf("%4d ", nodeID)
+						}
 					}
 					found = true
 				}
@@ -316,48 +331,44 @@ func findCenterNode(nodeToCoord map[int]aoc.Vec2d) int {
 	panic("No center node found")
 }
 
-func rotate(nodeToCoord map[int]aoc.Vec2d, degrees int) map[int]aoc.Vec2d {
+func rotate(nodeToCoord *map[int]aoc.Vec2d, degrees int) {
 	// only support 90, 180, 270 degrees
 	if degrees%90 != 0 {
 		panic("Only support 90, 180, 270 degrees")
 	}
 
-	for nodeID, coord := range nodeToCoord {
+	for nodeID, coord := range *nodeToCoord {
 		switch degrees {
 		case 90:
-			nodeToCoord[nodeID] = coord.Rotate90()
+			(*nodeToCoord)[nodeID] = coord.Rotate90()
 		case 180:
-			nodeToCoord[nodeID] = coord.Rotate180()
+			(*nodeToCoord)[nodeID] = coord.Rotate180()
 		case 270:
-			nodeToCoord[nodeID] = coord.Rotate270()
+			(*nodeToCoord)[nodeID] = coord.Rotate270()
 		}
 	}
-
-	return nodeToCoord
 }
 
-func flipX(nodeToCoord map[int]aoc.Vec2d) map[int]aoc.Vec2d {
-	for nodeID, coord := range nodeToCoord {
-		nodeToCoord[nodeID] = aoc.Vec2d{X: -coord.X, Y: coord.Y}
+func flipX(nodeToCoord *map[int]aoc.Vec2d) {
+	for nodeID, coord := range *nodeToCoord {
+		(*nodeToCoord)[nodeID] = aoc.Vec2d{X: -coord.X, Y: coord.Y}
 	}
-
-	return nodeToCoord
 }
 
-func flipY(nodeToCoord map[int]aoc.Vec2d) map[int]aoc.Vec2d {
-	for nodeID, coord := range nodeToCoord {
-		nodeToCoord[nodeID] = aoc.Vec2d{X: coord.X, Y: -coord.Y}
+func flipY(nodeToCoord *map[int]aoc.Vec2d) {
+	for nodeID, coord := range *nodeToCoord {
+		(*nodeToCoord)[nodeID] = aoc.Vec2d{X: coord.X, Y: -coord.Y}
 	}
-
-	return nodeToCoord
 }
 
-func translate(nodeToCoord map[int]aoc.Vec2d, translation aoc.Vec2d) map[int]aoc.Vec2d {
-	for nodeID, coord := range nodeToCoord {
-		nodeToCoord[nodeID] = coord.Add(translation)
+func translate(nodeToCoord *map[int]aoc.Vec2d, translation aoc.Vec2d, inverse bool) {
+	for nodeID, coord := range *nodeToCoord {
+		if inverse {
+			(*nodeToCoord)[nodeID] = coord.Sub(translation)
+		} else {
+			(*nodeToCoord)[nodeID] = coord.Add(translation)
+		}
 	}
-
-	return nodeToCoord
 }
 
 func flipToMatchFixedPositions(nodeToCoord map[int]aoc.Vec2d, fixedNodePositions map[int]aoc.Vec2d) map[int]aoc.Vec2d {
@@ -372,34 +383,57 @@ func flipToMatchFixedPositions(nodeToCoord map[int]aoc.Vec2d, fixedNodePositions
 	fmt.Printf("Diffs (goal):    1->2: %3v, 1->3: %3v, 2->3: %3v\n", diff1_2_goal, diff1_3_goal, diff2_3_goal)
 	fmt.Printf("Diffs (current): 1->2: %3v, 1->3: %3v, 2->3: %3v\n", diff1_2, diff1_3, diff2_3)
 
+	var nodeToCoordNew map[int]aoc.Vec2d
+
 	// rotate to match the absolute values of the differences
 	// try all 4 rotations
-	for i := 0; i < 4; i++ {
+	for i := range 4 {
 		if diff1_2.Abs() == diff1_2_goal.Abs() && diff1_3.Abs() == diff1_3_goal.Abs() && diff2_3.Abs() == diff2_3_goal.Abs() {
 			fmt.Printf("Found matching rotation after %d rotations\n", i)
-			break
+
+			nodeToCoordNew = make(map[int]aoc.Vec2d)
+			maps.Copy(nodeToCoordNew, nodeToCoord)
+
+			// flip to match the signs of the differences
+			if diff1_2.X != diff1_2_goal.X {
+				flipX(&nodeToCoordNew)
+				diff1_2 = nodeToCoordNew[1].Sub(nodeToCoordNew[2])
+				diff1_3 = nodeToCoordNew[1].Sub(nodeToCoordNew[3])
+				diff2_3 = nodeToCoordNew[2].Sub(nodeToCoordNew[3])
+			}
+
+			if diff1_2.Y != diff1_2_goal.Y {
+				flipY(&nodeToCoordNew)
+				diff1_2 = nodeToCoordNew[1].Sub(nodeToCoordNew[2])
+				diff1_3 = nodeToCoordNew[1].Sub(nodeToCoordNew[3])
+				diff2_3 = nodeToCoordNew[2].Sub(nodeToCoordNew[3])
+			}
+
+			// translate to match the position of node 1
+			translation := fixedNodePositions[1].Sub(nodeToCoordNew[1])
+			translate(&nodeToCoordNew, translation, false)
+
+			matches := true
+			for nodeID, coord := range fixedNodePositions {
+				readCoord := nodeToCoordNew[nodeID]
+				if readCoord != coord {
+					fmt.Printf("After flipping and translating, the position of node %d does not match the fixed position. Expected: %v, got: %v\n", nodeID, coord, readCoord)
+					matches = false
+				}
+			}
+			if matches {
+				break
+			}
 		}
-		nodeToCoord = rotate(nodeToCoord, 90)
+		rotate(&nodeToCoord, 90)
 		diff1_2 = nodeToCoord[1].Sub(nodeToCoord[2])
 		diff1_3 = nodeToCoord[1].Sub(nodeToCoord[3])
 		diff2_3 = nodeToCoord[2].Sub(nodeToCoord[3])
 	}
-
-	// flip to match the signs of the differences
-	if diff1_2.X != diff1_2_goal.X {
-		nodeToCoord = flipX(nodeToCoord)
-		diff1_2 = nodeToCoord[1].Sub(nodeToCoord[2])
-		diff1_3 = nodeToCoord[1].Sub(nodeToCoord[3])
-		diff2_3 = nodeToCoord[2].Sub(nodeToCoord[3])
-	}
-
-	// translate to match the position of node 1
-	translation := fixedNodePositions[1].Sub(nodeToCoord[1])
-	nodeToCoord = translate(nodeToCoord, translation)
 
 	fmt.Printf("Positions after:\n")
 	for nodeID, coord := range fixedNodePositions {
-		realCoord := nodeToCoord[nodeID]
+		realCoord := nodeToCoordNew[nodeID]
 		if realCoord != coord {
 			fmt.Printf("  Node %d: %v (expected: %v)\n", nodeID, realCoord, coord)
 		} else {
@@ -408,23 +442,24 @@ func flipToMatchFixedPositions(nodeToCoord map[int]aoc.Vec2d, fixedNodePositions
 	}
 
 	// this should also match the positions of node 2 and 3
-	if nodeToCoord[2] != fixedNodePositions[2] || nodeToCoord[3] != fixedNodePositions[3] {
+	if nodeToCoordNew[2] != fixedNodePositions[2] || nodeToCoordNew[3] != fixedNodePositions[3] {
 		panic("After flipping and translating, the positions of nodes 2 and 3 do not match the fixed positions.")
 	}
 
-	return nodeToCoord
+	return nodeToCoordNew
 }
 
 func handleLines(lines []string) aoc.Vec2d {
 	graph := parseManualToMap(lines)
 	// analyzeGraph(graph)
 	nodeToCoord := graphToGrid(graph)
-	printGridMap(nodeToCoord)
 
 	if selectExample {
+		printGridMap(nodeToCoord, findNodeExample)
 		flippedNodeToCoord := flipToMatchFixedPositions(nodeToCoord, fixedNodePositionsExample)
 		return flippedNodeToCoord[findNodeExample]
 	} else {
+		printGridMap(nodeToCoord, findNodeReal)
 		flippedNodeToCoord := flipToMatchFixedPositions(nodeToCoord, fixedNodePositionsReal)
 		return flippedNodeToCoord[findNodeReal]
 	}
