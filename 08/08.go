@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"math"
 	"strings"
 
 	aoc "github.com/jjj120/AdventOfCode/lib"
@@ -35,6 +36,31 @@ func getPassword(seed string, start int, length int) string {
 	return string(str)[start-1 : start+length-1]
 }
 
+func getPasswordCalc(seed string, start int, length int) string {
+	fmt.Printf("Seed: %s, start: %d, length: %d\n", seed, start, length)
+	password := make([]rune, 0, length)
+
+	for i := start; i < start+length; i++ {
+		seedIdx := i - 1
+
+		for !(seedIdx < len(seed)) {
+			// size of string grows with triangular numbers
+			// nth triangular number = n * (n + 1) / 2
+			// i = seedPos + n * (n + 1) / 2
+			// n^2 + n - 2 * (i - seedPos) = 0
+			// n = (-1 + sqrt(1 + 8 * (i - seedPos))) / 2
+			n := int(((-1.0 + math.Sqrt(1.0+8.0*float64(seedIdx-len(seed)))) / 2.0))
+
+			startOfNthTriangular := n * (n + 1) / 2
+
+			offset := seedIdx - len(seed) - startOfNthTriangular
+			seedIdx = n + n - offset
+		}
+		password = append(password, rune(seed[seedIdx]))
+	}
+	return string(password)
+}
+
 func handleLines(lines []string) string {
 	var seed string
 	var pwStart int
@@ -47,8 +73,7 @@ func handleLines(lines []string) string {
 	_, err = fmt.Sscanf(lines[2], "Password length: %d", &pwLength)
 	aoc.Check(err)
 
-	pw := getPassword(seed, pwStart, pwLength)
-
+	pw := getPasswordCalc(seed, pwStart+100000000000000, pwLength)
 	return pw
 }
 
@@ -59,5 +84,5 @@ func main() {
 	sol := handleLines(lines)
 
 	fmt.Printf("Solution: %s\n", sol)
-	aoc.Assertf(!selectExample || (strings.Compare(sol, "dceacbed") == 0), "Solution does not match expected value. Got: %s, Expected: dceacbed", sol)
+	aoc.Assertf(!selectExample || (strings.Compare(sol, "edebcaac") == 0), "Solution does not match expected value. Got: %s, Expected: edebcaac", sol)
 }
