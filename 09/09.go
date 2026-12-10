@@ -129,6 +129,10 @@ func fillKnown(pcb [][]rune) [][]rune {
 	return pcb
 }
 
+func fillFull(pcb [][]rune) [][]rune {
+	return pcb
+}
+
 func printTime(pcb [][]rune) int {
 	printTimes := map[rune]int{
 		'|': 2,
@@ -163,6 +167,7 @@ func handleLines(lines []string) int {
 	}
 
 	pcbFilled := fillKnown(pcb)
+	pcbFilled = fillFull(pcbFilled)
 	printPCB(pcbFilled)
 
 	return printTime(pcbFilled)
