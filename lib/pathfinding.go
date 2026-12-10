@@ -1,5 +1,7 @@
 package lib
 
+import "fmt"
+
 type Path struct {
 	NodeStart Vec2d
 	Nodes     []Vec2d
@@ -9,6 +11,30 @@ func FindShortestPath(grid [][]bool, start, end Vec2d) []Vec2d {
 	// Create a queue of paths
 	queue := []Path{
 		{start, []Vec2d{start}},
+	}
+
+	if grid[start.X][start.Y] {
+		fmt.Printf("Start is blocked: start=%v, end=%v\n", start, end)
+		return []Vec2d{}
+	}
+
+	if grid[end.X][end.Y] {
+		fmt.Printf("End is blocked: start=%v, end=%v\n", start, end)
+		return []Vec2d{}
+	}
+
+	if start.X < 0 || start.X >= len(grid) || start.Y < 0 || start.Y >= len(grid[0]) {
+		fmt.Printf("Start is out of bounds: start=%v, end=%v\n", start, end)
+		return []Vec2d{}
+	}
+
+	if end.X < 0 || end.X >= len(grid) || end.Y < 0 || end.Y >= len(grid[0]) {
+		fmt.Printf("End is out of bounds: start=%v, end=%v\n", start, end)
+		return []Vec2d{}
+	}
+
+	if start == end {
+		return []Vec2d{start}
 	}
 
 	// Create a set of visited nodes
@@ -41,7 +67,9 @@ func FindShortestPath(grid [][]bool, start, end Vec2d) []Vec2d {
 
 		// Add the neighbors to the queue
 		for _, neighbor := range neighbors {
-			newPath := append(path.Nodes, neighbor)
+			newPath := make([]Vec2d, len(path.Nodes)+1)
+			copy(newPath, path.Nodes)
+			newPath[len(path.Nodes)] = neighbor
 			queue = append(queue, Path{neighbor, newPath})
 		}
 	}
